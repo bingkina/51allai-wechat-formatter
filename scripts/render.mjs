@@ -53,6 +53,12 @@ export async function renderDocument(source,{baseDir=process.cwd(),outputDir,fil
   const {body,sourceLine,baseUrl}=post;
   const md=new MarkdownIt({html:true,typographer:false,linkify:true,breaks:false})
     .use(footnote).use(deflist).use(sub).use(sup).use(mark).use(ins).use(mathPlugin);
+  // markdown-it consults the blockquote terminators while reading table rows.
+  md.block.ruler.push('table_end_before_prose', (state, line) => {
+    if (state.parentType !== 'table') return false;
+    const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+    return !/(?<!\\)\|/.test(text);
+  }, { alt: ['blockquote'] });
   md.block.ruler.before('fence','unsupported_container',(state,start,end,silent)=>{
     const line=state.src.slice(state.bMarks[start]+state.tShift[start],state.eMarks[start]);
     const match=line.match(/^(:{3,})[^\s:]/);if(!match)return false;
